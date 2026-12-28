@@ -1,7 +1,7 @@
 {
   "name": "PlayerON Tavolo",
   "short_name": "Tavolo",
-  "start_url": "./tavolo.html",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f3d2a",

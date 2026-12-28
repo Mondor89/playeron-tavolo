@@ -1,8 +1,19 @@
 // Prima la rete, poi la copia salvata: la pagina si apre anche senza connessione.
-const CACHE = 'playeron-tavolo-v1';
+const CACHE = 'playeron-tavolo-v2';
+
+// Un file alla volta: se uno fallisce, gli altri restano salvati
+const save = (urls) =>
+  caches.open(CACHE).then((cache) => Promise.allSettled(urls.map((url) => cache.add(url))));
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (event) =>
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+      .then(() => self.clients.claim()),
+  ),
+);
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -12,7 +23,7 @@ self.addEventListener('fetch', (event) => {
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
         }
         return response;
       })
@@ -22,5 +33,5 @@ self.addEventListener('fetch', (event) => {
 
 // Alla prima apertura la pagina è già caricata: salva anche quello che ha chiesto prima
 self.addEventListener('message', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(event.data)));
+  event.waitUntil(save(event.data));
 });
